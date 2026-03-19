@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>FADI GAZ ENTREPRISE • COCODY 8E • LIVRAISON EXPRESS</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts Luxe -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Leaflet pour carte -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #030303;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Background de luxe */
+        .bg-prestige {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, #ffd70015 0%, transparent 40%),
+                        radial-gradient(circle at 80% 70%, #c84e1e15 0%, transparent 40%),
+                        linear-gradient(135deg, #000000 0%, #0a0a0a 100%);
+            z-index: -2;
+        }
+
+        .particules {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg width="30" height="30" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg"><circle cx="15" cy="15" r="1" fill="%23ffd70020"/></svg>');
+            opacity: 0.3;
+            z-index: -1;
+        }
+
+        /* Header avec logo bien visible */
+        .header-fadi {
+            padding: 30px 20px 20px;
+            text-align: center;
+            position: relative;
+            margin-top: 0;
+            background: linear-gradient(to bottom, #00000080, transparent);
+        }
+
+        .logo-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        .logo {
+            font-size: clamp(48px, 15vw, 80px);
+            font-weight: 900;
+            background: linear-gradient(135deg, #fff, #ffd700, #c84e1e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px #ffd700;
+            line-height: 1;
+            letter-spacing: 2px;
+        }
+
+        .logo-sous-titre {
+            font-size: clamp(12px, 4vw, 16px);
+            color: #ffd700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 5px;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            border: 1px solid #ffd70030;
+        }
+
+        /* Panier flottant repositionné */
+        .panier-float {
+            position: sticky;
+            top: 10px;
+            margin: 0 20px 10px auto;
+            width: fit-content;
+            background: linear-gradient(145deg, #c84e1e, #a13d18);
+            padding: 12px 20px;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 0 #7a2e12, 0 15px 30px black;
+            z-index: 1000;
+            border: 2px solid #ffd700;
+            cursor: pointer;
+            float: right;
+            clear: both;
+        }
+
+        .panier-count {
+            background: #ffd700;
+            color: black;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 16px;
+        }
+
+        /* Carte GPS */
+        .carte-luxe {
+            background: rgba(255,255,255,0.02);
+            backdrop-filter: blur(20px);
+            border: 2px solid #ffd70030;
+            border-radius: 40px;
+            padding: 20px;
+            margin: 80px 20px 20px 20px;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.8);
+            clear: both;
+        }
+
+        #map {
+            height: 180px;
+            border-radius: 30px;
+            border: 3px solid #ffd700;
+            margin: 15px 0;
+            box-shadow: 0 0 30px #c84e1e80;
+        }
+
+        .position-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .dot-vert {
+            width: 10px;
+            height: 10px;
+            background: #00ff88;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #00ff88;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 #00ff88; }
+            70% { box-shadow: 0 0 15px 5px #00ff8800; }
+            100% { box-shadow: 0 0 0 0 #00ff8800; }
+        }
+
+        /* Boutons 3D adaptatifs */
+        .btn-3d {
+            position: relative;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: clamp(14px, 4vw, 16px);
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #7a2e12;
+            width: 100%;
+            margin: 8px 0;
+            background: linear-gradient(145deg, #c84e1e, #f05a28);
+            color: white;
+            transition: 0.1s;
+            border: 2px solid #ffd700;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-3d:active {
+            transform: translateY(8px);
+            box-shadow: 0 2px 0 #7a2e12;
+        }
+
+        /* Grille produits responsive */
+        .grille-produits {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            padding: 15px;
+        }
+
+        .carte-produit {
+            background: linear-gradient(145deg, #111, #000);
+            border: 3px solid #ffd70030;
+            border-radius: 40px;
+            padding: 20px 15px;
+            text-align: center;
+            box-shadow: 0 15px 0 #9e7b1a;
+            transition: 0.1s;
+        }
+
+        .carte-produit:active {
+            transform: translateY(8px);
+            box-shadow: 0 7px 0 #9e7b1a;
+        }
+
+        .image-produit {
+            width: min(120px, 30vw);
+            height: min(120px, 30vw);
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid #ffd700;
+            background: white;
+        }
+
+        .image-produit img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .nom-produit {
+            font-size: clamp(24px, 6vw, 32px);
+            font-weight: 900;
+            color: #ffd700;
+        }
+
+        .prix-produit {
+            font-size: clamp(18px, 5vw, 24px);
+            margin: 8px 0;
+        }
+
+        /* Sélecteur de couleurs responsive */
+        .selecteur-couleur {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin: 10px 0;
+            padding: 0 5px;
+        }
+
+        .option-couleur {
+            width: min(35px, 8vw);
+            height: min(35px, 8vw);
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+            box-shadow: 0 3px 6px black;
+        }
+
+        .option-couleur.selected {
+            border-color: #ffd700;
+            transform: scale(1.1);
+            box-shadow: 0 0 20px #ffd700;
+        }
+
+        /* TES COULEURS */
+        .couleur-gris-argente { background: #c0c0c0; }
+        .couleur-gris-clair { background: #d3d3d3; }
+        .couleur-rouge-bordeaux { background: #800020; }
+        .couleur-marron { background: #8b4513; }
+        .couleur-orange { background: #ff6600; }
+        .couleur-bleu { background: #0066cc; }
+        .couleur-vert { background: #00cc66; }
+        .couleur-jaune { background: #ffcc00; }
+
+        /* Quantité */
+        .quantite-selecteur {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 15px 0;
+        }
+
+        .quantite-btn {
+            width: min(40px, 10vw);
+            height: min(40px, 10vw);
+            border-radius: 50%;
+            background: #c84e1e;
+            border: 2px solid #ffd700;
+            color: white;
+            font-size: clamp(20px, 5vw, 24px);
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #7a2e12;
+            transition: 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quantite-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #7a2e12;
+        }
+
+        .quantite-valeur {
+            font-size: clamp(20px, 5vw, 24px);
+            font-weight: 900;
+            color: #ffd700;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .btn-ajouter {
+            background: #ffd700;
+            color: black;
+            border: none;
+            border-radius: 30px;
+            padding: 12px;
+            font-weight: 800;
+            font-size: clamp(13px, 3.5vw, 14px);
+            cursor: pointer;
+            box-shadow: 0 6px 0 #9e7b1a;
+            transition: 0.1s;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-ajouter:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #9e7b1a;
+        }
+
+        /* Formulaire responsive - CHAMPS VIDES */
+        .formulaire-fadi {
+            background: rgba(0,0,0,0.8);
+            border-radius: 50px;
+            padding: 25px 20px;
+            margin: 20px;
+            border: 2px solid #ffd700;
+        }
+
+        .input-fadi {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid #ffd70060;
+            border-radius: 50px;
+            padding: 15px 20px;
+            width: 100%;
+            margin: 8px 0;
+            color: white;
+            font-size: clamp(14px, 4vw, 16px);
+        }
+
+        .input-fadi::placeholder {
+            color: #888;
+            opacity: 0.8;
+        }
+
+        .input-fadi:focus {
+            border-color: #ffd700;
+            outline: none;
+            box-shadow: 0 0 20px #c84e1e;
+        }
+
+        /* Récapitulatif panier */
+        .recap-panier {
+            background: #c84e1e30;
+            border-radius: 30px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        .item-panier {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid #ffd70030;
+            font-size: clamp(13px, 3.5vw, 14px);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .total-commande {
+            display: flex;
+            justify-content: space-between;
+            font-size: clamp(20px, 5vw, 24px);
+            color: #ffd700;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #ffd700;
+        }
+
+        /* Bulles de contact */
+        .contact-bulles {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            z-index: 1000;
+            padding: 0 10px;
+        }
+
+        .bulle {
+            width: min(60px, 15vw);
+            height: min(60px, 15vw);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(24px, 6vw, 30px);
+            color: white;
+            box-shadow: 0 10px 0 #000, 0 15px 25px black;
+            transition: 0.1s;
+            cursor: pointer;
+            border: 2px solid #ffd700;
+        }
+
+        .bulle:active {
+            transform: translateY(6px);
+            box-shadow: 0 4px 0 #000, 0 15px 25px black;
+        }
+
+        .bulle.whatsapp { background: #25D366; }
+        .bulle.telephone { background: #c84e1e; }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(145deg, #ffd700, #c84e1e);
+            color: black;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: clamp(13px, 3.5vw, 15px);
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 10px 0 #7a2e12;
+            white-space: nowrap;
+            max-width: 90vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px 20px 90px;
+            color: #888;
+            font-size: clamp(11px, 3vw, 12px);
+        }
+
+        /* Media queries */
+        @media (max-width: 380px) {
+            .selecteur-couleur {
+                gap: 4px;
+            }
+            .option-couleur {
+                width: 28px;
+                height: 28px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .grille-produits {
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+            .carte-luxe, .formulaire-fadi {
+                max-width: 800px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-prestige"></div>
+    <div class="particules"></div>
+
+    <!-- Header avec logo bien visible -->
+    <div class="header-fadi">
+        <div class="logo-container">
+            <div class="logo">FADI</div>
+            <div class="logo-sous-titre">ENTREPRISE</div>
+        </div>
+    </div>
+
+    <!-- Panier flottant -->
+    <div class="panier-float" onclick="defilerVersPanier()">
+        <i class="fas fa-shopping-cart"></i>
+        <span>Panier</span>
+        <div class="panier-count" id="panier-compteur">0</div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Carte GPS -->
+    <div class="carte-luxe">
+        <div class="position-indicator">
+            <div class="dot-vert"></div>
+            <span style="color: #ffd700;">Géolocalisation active</span>
+            <span style="color: #888; font-size: 12px; margin-left: auto;" id="precision-gps"></span>
+        </div>
+        <div id="map"></div>
+        <p id="adresse-affichee" style="margin: 12px 0; font-size: clamp(13px, 3.5vw, 14px);">📍 Détection de votre position...</p>
+        <button class="btn-3d" onclick="localiserUtilisateur()" style="padding: 12px;">
+            <i class="fas fa-crosshairs"></i> Actualiser ma position
+        </button>
+    </div>
+
+    <!-- Titre produits -->
+    <div style="padding: 10px 20px;">
+        <h2 style="color: #ffd700; font-size: clamp(20px, 5vw, 24px);">
+            <i class="fas fa-fire"></i> Nos bouteilles
+        </h2>
+    </div>
+
+    <!-- Grille produits -->
+    <div class="grille-produits">
+        <!-- B6 -->
+        <div class="carte-produit" id="produit-b6">
+            <div class="image-produit">
+                <img src="https://image.made-in-china.com/202f0j00URifoGjcvYzF/Nigeria-6kg-Cooking-Gas-Cylinder-Gas-Stove-Price.webp" 
+                     alt="Bouteille B6" 
+                     onerror="this.src='https://via.placeholder.com/200?text=B6'">
+            </div>
+            <div class="nom-produit">B6</div>
+            <div class="prix-produit">2 200 F</div>
+            
+            <div style="color: #888; font-size: 12px; margin: 10px 0;">Choisissez la couleur :</div>
+            <div class="selecteur-couleur" id="couleurs-b6">
+                <div class="option-couleur couleur-gris-argente selected" data-couleur="Gris Argenté" onclick="selectionnerCouleur('b6', 'Gris Argenté', event)"></div>
+                <div class="option-couleur couleur-gris-clair" data-couleur="Gris Clair" onclick="selectionnerCouleur('b6', 'Gris Clair', event)"></div>
+                <div class="option-couleur couleur-rouge-bordeaux" data-couleur="Rouge Bordeaux" onclick="selectionnerCouleur('b6', 'Rouge Bordeaux', event)"></div>
+                <div class="option-couleur couleur-marron" data-couleur="Marron" onclick="selectionnerCouleur('b6', 'Marron', event)"></div>
+                <div class="option-couleur couleur-orange" data-couleur="Orange" onclick="selectionnerCouleur('b6', 'Orange', event)"></div>
+                <div class="option-couleur couleur-bleu" data-couleur="Bleu" onclick="selectionnerCouleur('b6', 'Bleu', event)"></div>
+                <div class="option-couleur couleur-vert" data-couleur="Vert" onclick="selectionnerCouleur('b6', 'Vert', event)"></div>
+                <div class="option-couleur couleur-jaune" data-couleur="Jaune" onclick="selectionnerCouleur('b6', 'Jaune', event)"></div>
+            </div>
+
+            <div class="quantite-selecteur">
+                <button class="quantite-btn" onclick="changerQuantite('b6', -1, event)">-</button>
+                <span class="quantite-valeur" id="qte-b6">1</span>
+                <button class="quantite-btn" onclick="changerQuantite('b6', 1, event)">+</button>
+            </div>
+
+            <button class="btn-ajouter" onclick="ajouterAuPanier('b6', event)">
+                <i class="fas fa-cart-plus"></i> Ajouter
+            </button>
+        </div>
+
+        <!-- B12 -->
+        <div class="carte-produit" id="produit-b12">
+            <div class="image-produit">
+                <img src="data:image/jpeg;base64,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"
+                     alt="Bouteille B12"
+                     onerror="this.src='https://via.placeholder.com/200?text=B12'">
+            </div>
+            <div class="nom-produit">B12</div>
+            <div class="prix-produit">5 400 F</div>
+            
+            <div style="color: #888; font-size: 12px; margin: 10px 0;">Choisissez la couleur :</div>
+            <div class="selecteur-couleur" id="couleurs-b12">
+                <div class="option-couleur couleur-gris-argente selected" data-couleur="Gris Argenté" onclick="selectionnerCouleur('b12', 'Gris Argenté', event)"></div>
+                <div class="option-couleur couleur-gris-clair" data-couleur="Gris Clair" onclick="selectionnerCouleur('b12', 'Gris Clair', event)"></div>
+                <div class="option-couleur couleur-rouge-bordeaux" data-couleur="Rouge Bordeaux" onclick="selectionnerCouleur('b12', 'Rouge Bordeaux', event)"></div>
+                <div class="option-couleur couleur-marron" data-couleur="Marron" onclick="selectionnerCouleur('b12', 'Marron', event)"></div>
+                <div class="option-couleur couleur-orange" data-couleur="Orange" onclick="selectionnerCouleur('b12', 'Orange', event)"></div>
+                <div class="option-couleur couleur-bleu" data-couleur="Bleu" onclick="selectionnerCouleur('b12', 'Bleu', event)"></div>
+                <div class="option-couleur couleur-vert" data-couleur="Vert" onclick="selectionnerCouleur('b12', 'Vert', event)"></div>
+                <div class="option-couleur couleur-jaune" data-couleur="Jaune" onclick="selectionnerCouleur('b12', 'Jaune', event)"></div>
+            </div>
+
+            <div class="quantite-selecteur">
+                <button class="quantite-btn" onclick="changerQuantite('b12', -1, event)">-</button>
+                <span class="quantite-valeur" id="qte-b12">1</span>
+                <button class="quantite-btn" onclick="changerQuantite('b12', 1, event)">+</button>
+            </div>
+
+            <button class="btn-ajouter" onclick="ajouterAuPanier('b12', event)">
+                <i class="fas fa-cart-plus"></i> Ajouter
+            </button>
+        </div>
+    </div>
+
+    <!-- Frais de livraison -->
+    <div style="background: rgba(255,255,255,0.05); border-radius: 30px; padding: 12px 20px; margin: 15px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <span><i class="fas fa-motorcycle" style="color: #ffd700;"></i> Livraison</span>
+        <span style="color: #ffd700; font-weight: 900; font-size: 20px;" id="frais-livraison">500 F</span>
+    </div>
+
+    <!-- Formulaire de commande - CHAMPS VIDES -->
+    <div class="formulaire-fadi">
+        <h3 style="color: #ffd700; margin-bottom: 15px;">📍 Vos coordonnées</h3>
+        
+        <input type="text" id="client-nom" class="input-fadi" placeholder="Nom complet" value="">
+        <input type="tel" id="client-telephone" class="input-fadi" placeholder="Téléphone WhatsApp" value="">
+        <input type="text" id="client-adresse" class="input-fadi" placeholder="Adresse complète" value="">
+        <input type="text" id="client-porte" class="input-fadi" placeholder="Numéro porte / villa" value="">
+        <textarea id="client-instructions" class="input-fadi" rows="2" placeholder="Instructions (portail, sonnette...)"></textarea>
+
+        <!-- Récapitulatif du panier -->
+        <div class="recap-panier" id="recap-panier">
+            <h4 style="color: #ffd700; margin-bottom: 12px;">Votre commande</h4>
+            <div id="articles-panier"></div>
+            <div style="display: flex; justify-content: space-between; margin-top: 12px;">
+                <span>Sous-total :</span>
+                <span id="sous-total">0 F</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span>Livraison :</span>
+                <span id="livraison">500 F</span>
+            </div>
+            <div class="total-commande">
+                <span>TOTAL :</span>
+                <span id="total">0 F</span>
+            </div>
+        </div>
+
+        <!-- Bouton de confirmation -->
+        <button class="btn-3d" onclick="confirmerCommande()" style="font-size: clamp(18px, 5vw, 22px); padding: 20px;">
+            <i class="fab fa-whatsapp"></i> CONFIRMER MA COMMANDE
+        </button>
+        <p style="text-align: center; margin-top: 12px; color: #888; font-size: 11px;">
+            <i class="fas fa-check-circle" style="color: #00ff88;"></i> Commande envoyée sur WhatsApp et Telegram
+        </p>
+    </div>
+
+    <!-- Bulles de contact -->
+    <div class="contact-bulles">
+        <div class="bulle whatsapp" onclick="contacterWhatsApp()">
+            <i class="fab fa-whatsapp"></i>
+        </div>
+        <div class="bulle telephone" onclick="contacterTelephone()">
+            <i class="fas fa-phone"></i>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>ENTREPRISE FADI • Gaz domestique • Cocody 8e Tranche</p>
+        <p style="margin-top: 8px;">📍 Livraison avec position GPS exacte</p>
+        <p style="margin-top: 8px;">Paiement à la livraison • Orange Money • MTN • Moov • Wave</p>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // ==================== CONFIGURATION ====================
+        const WHATSAPP_NUMBER = "2250757375892";
+        const TELEGRAM_TOKEN = "8795455461:AAHJMYVpqX-bzAmSnRPZueKbhEl0n7VixDA";
+        const TELEGRAM_CHAT_ID = "7365120322";
+        const FRAIS_LIVRAISON = 500;
+
+        // Variables globales
+        let carte;
+        let latitudeActuelle = 5.3600;
+        let longitudeActuelle = -3.9800;
+        let precisionGPS = "Approximative";
+        
+        // Produits
+        let produits = {
+            b6: { nom: 'B6', prix: 2200, quantite: 1, couleur: 'Gris Argenté' },
+            b12: { nom: 'B12', prix: 5400, quantite: 1, couleur: 'Gris Argenté' }
+        };
+
+        // Panier
+        let panier = [];
+
+        // ==================== INITIALISATION ====================
+        window.onload = function() {
+            localiserUtilisateur();
+            mettreAJourPanier();
+        };
+
+        // ==================== GÉOLOCALISATION AVEC PRÉCISION ====================
+        function localiserUtilisateur() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        latitudeActuelle = position.coords.latitude;
+                        longitudeActuelle = position.coords.longitude;
+                        
+                        if (position.coords.accuracy < 20) {
+                            precisionGPS = "Très précise (±" + Math.round(position.coords.accuracy) + "m)";
+                        } else if (position.coords.accuracy < 50) {
+                            precisionGPS = "Précise (±" + Math.round(position.coords.accuracy) + "m)";
+                        } else {
+                            precisionGPS = "Standard (±" + Math.round(position.coords.accuracy) + "m)";
+                        }
+                        
+                        document.getElementById('precision-gps').textContent = precisionGPS;
+                        
+                        if (!carte) {
+                            carte = L.map('map').setView([latitudeActuelle, longitudeActuelle], 18);
+                            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(carte);
+                            L.marker([latitudeActuelle, longitudeActuelle]).addTo(carte)
+                                .bindPopup('📍 Votre position')
+                                .openPopup();
+                        } else {
+                            carte.setView([latitudeActuelle, longitudeActuelle], 18);
+                            L.marker([latitudeActuelle, longitudeActuelle]).addTo(carte)
+                                .bindPopup('📍 Votre position')
+                                .openPopup();
+                        }
+                        
+                        document.getElementById('adresse-affichee').innerHTML = 
+                            `📍 Position: Cocody 8e Tranche (${latitudeActuelle.toFixed(6)}, ${longitudeActuelle.toFixed(6)})`;
+                    },
+                    function(error) {
+                        document.getElementById('precision-gps').textContent = "Non disponible";
+                        carteParDefaut();
+                        afficherNotification('Activez la géolocalisation pour une livraison précise', 'info');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            } else {
+                carteParDefaut();
+            }
+        }
+
+        function carteParDefaut() {
+            if (!carte) {
+                carte = L.map('map').setView([5.3600, -3.9800], 15);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(carte);
+                L.marker([5.3600, -3.9800]).addTo(carte)
+                    .bindPopup('📍 Cocody 8e Tranche')
+                    .openPopup();
+            }
+            document.getElementById('adresse-affichee').innerHTML = 
+                `📍 Position par défaut: Cocody 8e Tranche`;
+        }
+
+        // ==================== COULEURS ====================
+        function selectionnerCouleur(produit, couleur, event) {
+            event.stopPropagation();
+            const parent = event.target.parentNode;
+            parent.querySelectorAll('.option-couleur').forEach(el => {
+                el.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+            produits[produit].couleur = couleur;
+        }
+
+        // ==================== QUANTITÉS ====================
+        function changerQuantite(produit, delta, event) {
+            event.stopPropagation();
+            const nouvelleQuantite = produits[produit].quantite + delta;
+            if (nouvelleQuantite >= 1 && nouvelleQuantite <= 10) {
+                produits[produit].quantite = nouvelleQuantite;
+                document.getElementById(`qte-${produit}`).textContent = nouvelleQuantite;
+            }
+        }
+
+        // ==================== PANIER ====================
+        function ajouterAuPanier(produitId, event) {
+            event.stopPropagation();
+            const produit = produits[produitId];
+            
+            const articleExistant = panier.find(item => 
+                item.produitId === produitId && 
+                item.couleur === produit.couleur
+            );
+            
+            if (articleExistant) {
+                articleExistant.quantite += produit.quantite;
+            } else {
+                panier.push({
+                    produitId: produitId,
+                    nom: produit.nom,
+                    prix: produit.prix,
+                    couleur: produit.couleur,
+                    quantite: produit.quantite
+                });
+            }
+            
+            produits[produitId].quantite = 1;
+            document.getElementById(`qte-${produitId}`).textContent = '1';
+            
+            mettreAJourPanier();
+            afficherNotification(`✅ ${produit.nom} ${produit.couleur} ajouté`);
+        }
+
+        function retirerDuPanier(index) {
+            panier.splice(index, 1);
+            mettreAJourPanier();
+            afficherNotification('❌ Article retiré');
+        }
+
+        function mettreAJourPanier() {
+            const totalArticles = panier.reduce((sum, item) => sum + item.quantite, 0);
+            document.getElementById('panier-compteur').textContent = totalArticles;
+
+            const articlesPanierDiv = document.getElementById('articles-panier');
+            
+            if (panier.length === 0) {
+                articlesPanierDiv.innerHTML = '<p style="color: #888; text-align: center;">Panier vide</p>';
+            } else {
+                articlesPanierDiv.innerHTML = panier.map((item, index) => `
+                    <div class="item-panier">
+                        <div>
+                            <span style="color: #ffd700;">${item.nom}</span><br>
+                            <span style="font-size: 11px;">${item.couleur} • x${item.quantite}</span>
+                        </div>
+                        <div style="text-align: right;">
+                            <div>${item.prix * item.quantite} F</div>
+                            <button onclick="retirerDuPanier(${index})" style="background: none; border: none; color: #ff4444; cursor: pointer; font-size: 12px;">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const sousTotal = panier.reduce((sum, item) => sum + (item.prix * item.quantite), 0);
+            const total = sousTotal + FRAIS_LIVRAISON;
+
+            document.getElementById('sous-total').textContent = sousTotal.toLocaleString() + ' F';
+            document.getElementById('total').textContent = total.toLocaleString() + ' F';
+        }
+
+        function defilerVersPanier() {
+            document.getElementById('recap-panier').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ==================== COMMANDE AVEC POSITION EXACTE ====================
+        function confirmerCommande() {
+            const nom = document.getElementById('client-nom').value;
+            const telephone = document.getElementById('client-telephone').value;
+            const adresse = document.getElementById('client-adresse').value;
+            const porte = document.getElementById('client-porte').value;
+            const instructions = document.getElementById('client-instructions').value;
+
+            if (panier.length === 0) {
+                afficherNotification('Votre panier est vide !', 'erreur');
+                return;
+            }
+
+            if (!nom || !telephone) {
+                afficherNotification('Remplissez vos coordonnées !', 'erreur');
+                return;
+            }
+
+            const sousTotal = panier.reduce((sum, item) => sum + (item.prix * item.quantite), 0);
+            const total = sousTotal + FRAIS_LIVRAISON;
+
+            // Créer le lien Google Maps avec la position exacte
+            const lienGoogleMaps = `https://www.google.com/maps?q=${latitudeActuelle},${longitudeActuelle}`;
+
+            // Liste des produits
+            let listeProduits = '';
+            panier.forEach(item => {
+                listeProduits += `• ${item.nom} (${item.couleur}) x${item.quantite} = ${item.prix * item.quantite} F\n`;
+            });
+
+            // MESSAGE WHATSAPP AVEC POSITION EXACTE
+            const messageWhatsApp = `🔔 *NOUVELLE COMMANDE FADI* 🔔%0A%0A` +
+                `👤 *Client:* ${nom}%0A` +
+                `📞 *Téléphone:* ${telephone}%0A%0A` +
+                `📦 *PRODUITS:*%0A${listeProduits}%0A` +
+                `📍 *Adresse:* ${adresse} (${porte})%0A` +
+                `📝 *Instructions:* ${instructions}%0A%0A` +
+                `📍 *POSITION GPS EXACTE:*%0A` +
+                `Latitude: ${latitudeActuelle.toFixed(6)}%0A` +
+                `Longitude: ${longitudeActuelle.toFixed(6)}%0A` +
+                `Précision: ${precisionGPS}%0A` +
+                `🗺️ Voir sur carte: ${lienGoogleMaps}%0A%0A` +
+                `💰 *Sous-total:* ${sousTotal} F%0A` +
+                `🚚 *Livraison:* ${FRAIS_LIVRAISON} F%0A` +
+                `💎 *TOTAL:* ${total} F%0A%0A` +
+                `🕐 *Heure:* ${new Date().toLocaleTimeString()}`;
+
+            // MESSAGE TELEGRAM AVEC POSITION EXACTE
+            const messageTelegram = `🔔 NOUVELLE COMMANDE FADI 🔔\n\n` +
+                `👤 Client: ${nom}\n` +
+                `📞 Téléphone: ${telephone}\n\n` +
+                `📦 PRODUITS:\n${listeProduits}\n` +
+                `📍 Adresse: ${adresse} (${porte})\n` +
+                `📝 Instructions: ${instructions}\n\n` +
+                `📍 POSITION GPS EXACTE:\n` +
+                `Latitude: ${latitudeActuelle.toFixed(6)}\n` +
+                `Longitude: ${longitudeActuelle.toFixed(6)}\n` +
+                `Précision: ${precisionGPS}\n` +
+                `🗺️ Carte: ${lienGoogleMaps}\n\n` +
+                `💰 Sous-total: ${sousTotal} F\n` +
+                `🚚 Livraison: ${FRAIS_LIVRAISON} F\n` +
+                `💎 TOTAL: ${total} F\n` +
+                `🕐 Heure: ${new Date().toLocaleTimeString()}`;
+
+            // ENVOI WHATSAPP
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${messageWhatsApp}`, '_blank');
+
+            // ENVOI TELEGRAM
+            fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    chat_id: TELEGRAM_CHAT_ID,
+                    text: messageTelegram
+                })
+            }).catch(erreur => console.log('Erreur Telegram:', erreur));
+
+            afficherNotification('✅ Commande envoyée sur WhatsApp et Telegram !');
+
+            // Vider le panier
+            panier = [];
+            mettreAJourPanier();
+
+            // Réinitialiser les couleurs
+            produits.b6.couleur = 'Gris Argenté';
+            produits.b12.couleur = 'Gris Argenté';
+            
+            document.querySelectorAll('#couleurs-b6 .option-couleur').forEach(el => el.classList.remove('selected'));
+            document.querySelector('#couleurs-b6 .option-couleur:first-child').classList.add('selected');
+            
+            document.querySelectorAll('#couleurs-b12 .option-couleur').forEach(el => el.classList.remove('selected'));
+            document.querySelector('#couleurs-b12 .option-couleur:first-child').classList.add('selected');
+        }
+
+        // ==================== CONTACT ====================
+        function contacterWhatsApp() {
+            window.open(`https://wa.me/${WHATSAPP_NUMBER}`, '_blank');
+        }
+
+        function contacterTelephone() {
+            window.location.href = 'tel:+2250757375892';
+        }
+
+        // ==================== NOTIFICATION ====================
+        function afficherNotification(message, type = 'succès') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.style.display = 'block';
+            
+            if (type === 'erreur') {
+                notification.style.background = 'linear-gradient(145deg, #ff4444, #cc0000)';
+            } else {
+                notification.style.background = 'linear-gradient(145deg, #ffd700, #c84e1e)';
+            }
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
